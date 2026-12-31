@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HỆ THỐNG SOẠN BT/ĐỀ KT</title>
-  <!-- Thư viện Mammoth.js hỗ trợ đọc file Word (.docx) -->
+  <title>Hệ Thống Soạn BT/Đề KT</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <!-- Thư viện docx.js hỗ trợ tạo file Word (.docx) chuẩn ngay trên trình duyệt -->
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
@@ -16,6 +14,7 @@
     .form-group { margin-bottom: 15px; }
     label { display: block; font-weight: bold; margin-bottom: 5px; }
     input[type="text"], textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+    .config-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; background: #f8f9fa; padding: 15px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 15px; }
     .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
     .btn-primary { background: #1a73e8; }
@@ -25,10 +24,15 @@
     .btn-warning { background: #f39c12; }
     .btn-danger { background: #dc3545; }
     .btn:hover { opacity: 0.9; }
+    .btn:disabled { background: #95a5a6; cursor: not-allowed; }
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee; }
     .import-box { background: #eef6fc; border: 1px dashed #1a73e8; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
     .import-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .import-box p { margin: 10px 0 0 0; font-size: 13px; color: #555; line-height: 1.5; }
+    .result-box { display: none; background: #e8f5e9; border: 1px solid #28a745; padding: 15px; border-radius: 6px; margin-top: 20px; }
+    .result-box h3 { margin: 0 0 10px 0; color: #1e7e34; }
+    .link-copy-group { display: flex; gap: 10px; }
+    .link-copy-group input { background: #fff; font-weight: bold; color: #1a73e8; }
     .question-list { margin-top: 25px; }
     .question-item { background: #f9fbfd; border: 1px solid #dce4ec; padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative; }
     .question-item h4 { margin: 0 0 8px 0; color: #2c3e50; padding-right: 50px; }
@@ -48,17 +52,36 @@
       <input type="file" id="wordFileInput" accept=".docx" style="display: none;" onchange="importFromWord(event)" />
       <button class="btn btn-info" onclick="document.getElementById('wordFileInput').click()">📥 Nhập từ Word (.docx)</button>
     </div>
-    <p><b>Hướng dẫn nhanh:</b> Bấm <b>Tải file Word mẫu</b> -> mở file vừa tải, dán câu hỏi của bạn theo đúng cấu trúc mẫu rồi lưu lại -> bấm <b>Nhập từ Word (.docx)</b> để tải lên.</p>
+    <p><b>Hướng dẫn nhanh:</b> Bấm <b>Tải file Word mẫu</b> -> dán nội dung câu hỏi vào file mẫu rồi lưu lại -> bấm <b>Nhập từ Word (.docx)</b> -> đặt tên Sheet và bấm <b>TẢI BÀI LÊN HỆ THỐNG</b>.</p>
+  </div>
+
+  <!-- Khu vực đặt tên đề bài (Tên Sheet) và Khối lớp -->
+  <div class="config-grid">
+    <div>
+      <label>Tên đề bài / Tên Sheet trên Google Sheet (*):</label>
+      <input type="text" id="sheetName" placeholder="Ví dụ: ontap_ck2 (nên viết liền không dấu để link đẹp)" value="ontap_ck2" />
+    </div>
+    <div>
+      <label>Khối lớp:</label>
+      <select id="gradeLevel">
+        <option value="6">Khối 6</option>
+        <option value="7">Khối 7</option>
+        <option value="8" selected>Khối 8</option>
+        <option value="9">Khối 9</option>
+      </select>
+    </div>
   </div>
 
   <div class="form-group">
-    <label>Tiêu đề:</label>
-    <input type="text" id="examTitle" value="ĐỀ KIỂM TRA GIỮA KỲ" />
+    <label>Tiêu đề hiển thị trong đề:</label>
+    <input type="text" id="examTitle" value="BÀI LUYỆN TẬP TRỰC TUYẾN" />
   </div>
 
+  <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
+
   <div class="form-group">
-    <label>Nội dung câu hỏi:</label>
-    <textarea id="qText" rows="3" placeholder="Nhập nội dung câu hỏi..."></textarea>
+    <label>Nhập thủ công từng câu hỏi (nếu không dùng file Word):</label>
+    <textarea id="qText" rows="2" placeholder="Nhập nội dung câu hỏi..."></textarea>
   </div>
 
   <div class="options-grid">
@@ -93,24 +116,36 @@
   <button class="btn btn-primary" onclick="addQuestion()">+ Thêm câu hỏi</button>
 
   <div class="toolbar">
-    <button class="btn btn-success" onclick="exportJSON()">TẢI BÀI LÊN HỆ THỐNG</button>
+    <button class="btn btn-success" id="uploadBtn" onclick="uploadToGoogleSheet()">🚀 TẢI BÀI LÊN HỆ THỐNG</button>
     <button class="btn btn-warning" onclick="exportWordHTML()">Xuất File Word (.doc)</button>
     <button class="btn btn-danger" onclick="clearAll()">Xóa toàn bộ</button>
+  </div>
+
+  <!-- Khung hiển thị link gửi học sinh sau khi tải lên thành công -->
+  <div class="result-box" id="resultBox">
+    <h3>✅ Đã tạo Sheet và tải đề lên hệ thống thành công!</h3>
+    <p style="margin: 0 0 8px 0; font-size: 14px;">Copy đường link dưới đây gửi cho học sinh làm bài:</p>
+    <div class="link-copy-group">
+      <input type="text" id="studentLink" readonly />
+      <button class="btn btn-primary" onclick="copyStudentLink()">📋 Copy Link</button>
+    </div>
   </div>
 
   <div class="question-list" id="questionList"></div>
 </div>
 
 <script>
+  // ĐƯỜNG LINK WEB APP APPS SCRIPT CỦA BẠN
+  const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxra-ZFzSlWCti-0UWkEQ96_zMAl2QkQzI_iOCPKvHCAN5sFbzniGgMmHH9mpXVr79q/exec";
+  // ĐƯỜNG LINK TRANG LÀM BÀI CỦA HỌC SINH
+  const STUDENT_BASE_URL = "https://hungnguyen-e-proj.github.io/dayvahoc/bt/";
+
   let questions = [];
 
-  // Tạo và tải xuống file Word mẫu (.docx) chuẩn định dạng
   async function downloadSampleWord() {
     const { Document, Packer, Paragraph, TextRun } = window.docx;
-
     const doc = new Document({
       sections: [{
-        properties: {},
         children: [
           new Paragraph({
             children: [new TextRun({ text: "FILE MẪU SOẠN ĐỀ TRẮC NGHIỆM (Xóa các câu ví dụ dưới đây và dán nội dung của bạn vào)", bold: true, size: 24 })],
@@ -128,14 +163,7 @@
           new Paragraph({ children: [new TextRun("B. 35")] }),
           new Paragraph({ children: [new TextRun("C. 40")] }),
           new Paragraph({ children: [new TextRun("D. 45")] }),
-          new Paragraph({ children: [new TextRun({ text: "Đáp án: C", bold: true })], spacing: { after: 200 } }),
-
-          new Paragraph({ children: [new TextRun({ text: "Câu 3: Hành tinh nào gần Mặt Trời nhất trong Hệ Mặt Trời?", bold: true })] }),
-          new Paragraph({ children: [new TextRun("A. Sao Thủy")] }),
-          new Paragraph({ children: [new TextRun("B. Sao Kim")] }),
-          new Paragraph({ children: [new TextRun("C. Trái Đất")] }),
-          new Paragraph({ children: [new TextRun("D. Sao Hỏa")] }),
-          new Paragraph({ children: [new TextRun({ text: "Đáp án: A", bold: true })] })
+          new Paragraph({ children: [new TextRun({ text: "Đáp án: C", bold: true })] })
         ]
       }]
     });
@@ -175,18 +203,15 @@
     renderQuestions();
   }
 
-  // Hàm đọc và bóc tách câu hỏi từ file Word (.docx)
   function importFromWord(event) {
     const file = event.target.files[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = function(e) {
-      const arrayBuffer = e.target.result;
-      mammoth.extractRawText({ arrayBuffer: arrayBuffer })
+      mammoth.extractRawText({ arrayBuffer: e.target.result })
         .then(function(result) {
-          const text = result.value;
-          parseWordText(text);
+          parseWordText(result.value);
           event.target.value = '';
         })
         .catch(function(err) {
@@ -265,6 +290,7 @@
     if (confirm("Bạn có chắc muốn xóa tất cả câu hỏi?")) {
       questions = [];
       renderQuestions();
+      document.getElementById('resultBox').style.display = 'none';
     }
   }
 
@@ -283,17 +309,63 @@
     });
   }
 
-  function exportJSON() {
-    if (questions.length === 0) return alert("Chưa có câu hỏi nào!");
-    const data = {
-      title: document.getElementById('examTitle').value.trim() || "Đề thi trắc nghiệm",
+  // Gửi dữ liệu trực tiếp lên Google Apps Script để tạo Sheet mới
+  async function uploadToGoogleSheet() {
+    const sheetName = document.getElementById('sheetName').value.trim();
+    const grade = document.getElementById('gradeLevel').value;
+    const title = document.getElementById('examTitle').value.trim() || sheetName;
+
+    if (!sheetName) {
+      alert("Vui lòng nhập Tên đề bài / Tên Sheet!");
+      document.getElementById('sheetName').focus();
+      return;
+    }
+    if (questions.length === 0) {
+      alert("Chưa có câu hỏi nào để tải lên!");
+      return;
+    }
+
+    const btn = document.getElementById('uploadBtn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = "⏳ Đang tạo Sheet và tải dữ liệu lên...";
+
+    const payload = {
+      action: "createExamSheet",
+      sheetName: sheetName,
+      grade: grade,
+      title: title,
       questions: questions
     };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "de-thi.json";
-    a.click();
+
+    try {
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors", // Tránh lỗi CORS của Google Apps Script
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      // Tạo đường link gửi học sinh khớp với cấu trúc ?sheet=...&khoi=...
+      const finalLink = `${STUDENT_BASE_URL}?sheet=${encodeURIComponent(sheetName)}&khoi=${encodeURIComponent(grade)}`;
+      document.getElementById('studentLink').value = finalLink;
+      document.getElementById('resultBox').style.display = 'block';
+
+      alert(`Đã gửi đề bài "${sheetName}" lên hệ thống! Hãy kiểm tra Google Sheet của bạn.`);
+    } catch (error) {
+      alert("Có lỗi xảy ra khi gửi dữ liệu: " + error.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+
+  function copyStudentLink() {
+    const linkInput = document.getElementById('studentLink');
+    linkInput.select();
+    linkInput.setSelectionRange(0, 99999);
+    navigator.clipboard.writeText(linkInput.value);
+    alert("Đã copy đường link gửi học sinh!");
   }
 
   function exportWordHTML() {
