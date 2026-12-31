@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hệ Thống Soạn BT/Đề KT</title>
+  <title>HỆ THỐNG SOẠN NỘI DUNG ÔN TẬP & KIỂM TRA-ĐÁNH GIÁ</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
     body { margin: 0; padding: 20px; background: #f4f6f9; color: #333; }
-    .container { max-width: 900px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .container { max-width: 960px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
     h1 { text-align: center; color: #1a73e8; margin-top: 0; }
     .form-group { margin-bottom: 15px; }
-    label { display: block; font-weight: bold; margin-bottom: 5px; }
-    input[type="text"], textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
-    .config-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; background: #f8f9fa; padding: 15px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 15px; }
+    label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px; }
+    input[type="text"], input[type="number"], textarea, select { width: 100%; padding: 9px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+    .config-grid { display: grid; grid-template-columns: 1.5fr 2fr 0.8fr 0.8fr; gap: 12px; background: #f8f9fa; padding: 15px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 15px; }
     .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
     .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
     .btn-primary { background: #1a73e8; }
     .btn-success { background: #28a745; }
@@ -35,7 +36,7 @@
     .link-copy-group input { background: #fff; font-weight: bold; color: #1a73e8; }
     .question-list { margin-top: 25px; }
     .question-item { background: #f9fbfd; border: 1px solid #dce4ec; padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative; }
-    .question-item h4 { margin: 0 0 8px 0; color: #2c3e50; padding-right: 50px; }
+    .question-item h4 { margin: 0 0 8px 0; color: #2c3e50; padding-right: 60px; }
     .correct-ans { color: #28a745; font-weight: bold; }
     .delete-btn { position: absolute; top: 12px; right: 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
   </style>
@@ -43,7 +44,7 @@
 <body>
 
 <div class="container">
-  <h1>Hệ Thống Soạn BT/Đề KT</h1>
+  <h1>HỆ THỐNG SOẠN THẢO</h1>
 
   <!-- Khu vực tải file mẫu & nhập nhanh từ Word -->
   <div class="import-box">
@@ -52,14 +53,18 @@
       <input type="file" id="wordFileInput" accept=".docx" style="display: none;" onchange="importFromWord(event)" />
       <button class="btn btn-info" onclick="document.getElementById('wordFileInput').click()">📥 Nhập từ Word (.docx)</button>
     </div>
-    <p><b>Hướng dẫn nhanh:</b> Bấm <b>Tải file Word mẫu</b> -> dán nội dung câu hỏi vào file mẫu rồi lưu lại -> bấm <b>Nhập từ Word (.docx)</b> -> đặt tên Sheet và bấm <b>TẢI BÀI LÊN HỆ THỐNG</b>.</p>
+    <p><b>Hướng dẫn nhanh:</b> Bấm <b>Tải file Word mẫu</b> -> dán câu hỏi vào file mẫu rồi lưu lại -> bấm <b>Nhập từ Word (.docx)</b> -> điền <b>Tên Sheet</b> và bấm <b>🚀 TẢI BÀI LÊN HỆ THỐNG</b>.</p>
   </div>
 
-  <!-- Khu vực đặt tên đề bài (Tên Sheet) và Khối lớp -->
+  <!-- Cấu hình thông tin đề thi khớp cột K, L, M của Sheet -->
   <div class="config-grid">
     <div>
-      <label>Tên đề bài / Tên Sheet trên Google Sheet (*):</label>
-      <input type="text" id="sheetName" placeholder="Ví dụ: ontap_ck2 (nên viết liền không dấu để link đẹp)" value="ontap_ck2" />
+      <label>Mã đề / Tên Sheet (*):</label>
+      <input type="text" id="sheetName" placeholder="VD: ontap_ck2" value="ontap_ck2" />
+    </div>
+    <div>
+      <label>Tiêu đề bài (Cột K - TieuDeBai):</label>
+      <input type="text" id="examTitle" value="ÔN TẬP KIỂM TRA" />
     </div>
     <div>
       <label>Khối lớp:</label>
@@ -70,50 +75,65 @@
         <option value="9">Khối 9</option>
       </select>
     </div>
+    <div>
+      <label>Thời gian (phút):</label>
+      <input type="number" id="examDuration" value="45" min="1" />
+    </div>
+  </div>
+
+  <!-- Khu vực nhập câu hỏi thủ công -->
+  <div class="form-group">
+    <label>Đề mục / Phần thi (Cột B - DeMuc, không bắt buộc):</label>
+    <input type="text" id="qSection" placeholder="VD: I. LANGUAGE FOCUS (PRONUNCIATION, VOCABULARY, GRAMMAR)" />
   </div>
 
   <div class="form-group">
-    <label>Tiêu đề hiển thị trong đề:</label>
-    <input type="text" id="examTitle" value="BÀI LUYỆN TẬP TRỰC TUYẾN" />
-  </div>
-
-  <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;" />
-
-  <div class="form-group">
-    <label>Nhập thủ công từng câu hỏi (nếu không dùng file Word):</label>
+    <label>Nội dung câu hỏi (Cột D - CauHoi):</label>
     <textarea id="qText" rows="2" placeholder="Nhập nội dung câu hỏi..."></textarea>
   </div>
 
   <div class="options-grid">
     <div>
-      <label>Đáp án A:</label>
+      <label>Đáp án A (Cột E - DapAnA):</label>
       <input type="text" id="optA" placeholder="Nhập đáp án A" />
     </div>
     <div>
-      <label>Đáp án B:</label>
+      <label>Đáp án B (Cột F - DapAnB):</label>
       <input type="text" id="optB" placeholder="Nhập đáp án B" />
     </div>
     <div>
-      <label>Đáp án C:</label>
+      <label>Đáp án C (Cột G - DapAnC):</label>
       <input type="text" id="optC" placeholder="Nhập đáp án C" />
     </div>
     <div>
-      <label>Đáp án D:</label>
+      <label>Đáp án D (Cột H - DapAnD):</label>
       <input type="text" id="optD" placeholder="Nhập đáp án D" />
     </div>
   </div>
 
-  <div class="form-group" style="margin-top: 10px;">
-    <label>Đáp án đúng:</label>
-    <select id="correctOpt">
-      <option value="A">Đáp án A</option>
-      <option value="B">Đáp án B</option>
-      <option value="C">Đáp án C</option>
-      <option value="D">Đáp án D</option>
-    </select>
+  <div class="meta-grid">
+    <div>
+      <label>Đáp án đúng (Cột J: 0=A, 1=B, 2=C, 3=D):</label>
+      <select id="correctOpt">
+        <option value="A">Đáp án A (Mã 0)</option>
+        <option value="B">Đáp án B (Mã 1)</option>
+        <option value="C">Đáp án C (Mã 2)</option>
+        <option value="D">Đáp án D (Mã 3)</option>
+      </select>
+    </div>
+    <div>
+      <label>Điểm mỗi câu (Cột K - Diem):</label>
+      <input type="number" id="qPoint" value="0.25" step="0.05" />
+    </div>
+    <div>
+      <label>Link Audio nếu có (Cột I - audio):</label>
+      <input type="text" id="qAudio" placeholder="Để trống nếu không có" />
+    </div>
   </div>
 
-  <button class="btn btn-primary" onclick="addQuestion()">+ Thêm câu hỏi</button>
+  <div style="margin-top: 12px;">
+    <button class="btn btn-primary" onclick="addQuestion()">+ Thêm câu hỏi</button>
+  </div>
 
   <div class="toolbar">
     <button class="btn btn-success" id="uploadBtn" onclick="uploadToGoogleSheet()">🚀 TẢI BÀI LÊN HỆ THỐNG</button>
@@ -124,7 +144,7 @@
   <!-- Khung hiển thị link gửi học sinh sau khi tải lên thành công -->
   <div class="result-box" id="resultBox">
     <h3>✅ Đã tạo Sheet và tải đề lên hệ thống thành công!</h3>
-    <p style="margin: 0 0 8px 0; font-size: 14px;">Copy đường link dưới đây gửi cho học sinh làm bài:</p>
+    <p style="margin: 0 0 8px 0; font-size: 14px;">Link gửi cho học sinh làm bài (đã lưu tự động vào cột Link_Gui_HS):</p>
     <div class="link-copy-group">
       <input type="text" id="studentLink" readonly />
       <button class="btn btn-primary" onclick="copyStudentLink()">📋 Copy Link</button>
@@ -135,9 +155,7 @@
 </div>
 
 <script>
-  // ĐƯỜNG LINK WEB APP APPS SCRIPT CỦA BẠN
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxra-ZFzSlWCti-0UWkEQ96_zMAl2QkQzI_iOCPKvHCAN5sFbzniGgMmHH9mpXVr79q/exec";
-  // ĐƯỜNG LINK TRANG LÀM BÀI CỦA HỌC SINH
   const STUDENT_BASE_URL = "https://hungnguyen-e-proj.github.io/dayvahoc/bt/";
 
   let questions = [];
@@ -176,12 +194,15 @@
   }
 
   function addQuestion() {
+    const section = document.getElementById('qSection').value.trim();
     const qText = document.getElementById('qText').value.trim();
     const optA = document.getElementById('optA').value.trim();
     const optB = document.getElementById('optB').value.trim();
     const optC = document.getElementById('optC').value.trim();
     const optD = document.getElementById('optD').value.trim();
     const correct = document.getElementById('correctOpt').value;
+    const point = parseFloat(document.getElementById('qPoint').value) || 0.25;
+    const audio = document.getElementById('qAudio').value.trim();
 
     if (!qText || !optA || !optB || !optC || !optD) {
       alert("Vui lòng nhập đầy đủ câu hỏi và 4 đáp án!");
@@ -189,9 +210,12 @@
     }
 
     questions.push({
+      section: section,
       question: qText,
       options: { A: optA, B: optB, C: optC, D: optD },
-      answer: correct
+      answer: correct,
+      point: point,
+      audio: audio
     });
 
     document.getElementById('qText').value = '';
@@ -199,6 +223,7 @@
     document.getElementById('optB').value = '';
     document.getElementById('optC').value = '';
     document.getElementById('optD').value = '';
+    document.getElementById('qAudio').value = '';
 
     renderQuestions();
   }
@@ -223,6 +248,7 @@
 
   function parseWordText(text) {
     const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
+    const defaultPoint = parseFloat(document.getElementById('qPoint').value) || 0.25;
     let currentQ = null;
     let addedCount = 0;
 
@@ -239,9 +265,12 @@
       if (qMatch && !line.match(/^[A-D][:\.\)]/i)) {
         saveCurrentQuestion();
         currentQ = {
+          section: "",
           question: qMatch[1].trim(),
           options: { A: "", B: "", C: "", D: "" },
-          answer: ""
+          answer: "",
+          point: defaultPoint,
+          audio: ""
         };
         return;
       }
@@ -296,6 +325,7 @@
 
   function renderQuestions() {
     const list = document.getElementById('questionList');
+    const ansMap = { "A": "0", "B": "1", "C": "2", "D": "3" };
     list.innerHTML = `<h3>Danh sách câu hỏi (${questions.length} câu)</h3>`;
     questions.forEach((q, idx) => {
       list.innerHTML += `
@@ -303,17 +333,17 @@
           <button class="delete-btn" onclick="removeQuestion(${idx})">Xóa</button>
           <h4>Câu ${idx + 1}: ${q.question}</h4>
           <p>A. ${q.options.A} &nbsp;|&nbsp; B. ${q.options.B} &nbsp;|&nbsp; C. ${q.options.C} &nbsp;|&nbsp; D. ${q.options.D}</p>
-          <p class="correct-ans">Đáp án đúng: ${q.answer}</p>
+          <p class="correct-ans">Đáp án đúng: ${q.answer} (Mã Sheet: ${ansMap[q.answer]}) &nbsp;|&nbsp; Điểm: ${q.point}</p>
         </div>
       `;
     });
   }
 
-  // Gửi dữ liệu trực tiếp lên Google Apps Script để tạo Sheet mới
   async function uploadToGoogleSheet() {
     const sheetName = document.getElementById('sheetName').value.trim();
     const grade = document.getElementById('gradeLevel').value;
-    const title = document.getElementById('examTitle').value.trim() || sheetName;
+    const title = document.getElementById('examTitle').value.trim() || "ÔN TẬP KIỂM TRA";
+    const duration = parseInt(document.getElementById('examDuration').value) || 45;
 
     if (!sheetName) {
       alert("Vui lòng nhập Tên đề bài / Tên Sheet!");
@@ -330,28 +360,30 @@
     btn.disabled = true;
     btn.innerHTML = "⏳ Đang tạo Sheet và tải dữ liệu lên...";
 
+    const finalLink = `${STUDENT_BASE_URL}?sheet=${encodeURIComponent(sheetName)}&khoi=${encodeURIComponent(grade)}`;
+
     const payload = {
       action: "createExamSheet",
       sheetName: sheetName,
       grade: grade,
       title: title,
+      duration: duration,
+      studentLink: finalLink,
       questions: questions
     };
 
     try {
       await fetch(APPS_SCRIPT_URL, {
         method: "POST",
-        mode: "no-cors", // Tránh lỗi CORS của Google Apps Script
+        mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(payload)
       });
 
-      // Tạo đường link gửi học sinh khớp với cấu trúc ?sheet=...&khoi=...
-      const finalLink = `${STUDENT_BASE_URL}?sheet=${encodeURIComponent(sheetName)}&khoi=${encodeURIComponent(grade)}`;
       document.getElementById('studentLink').value = finalLink;
       document.getElementById('resultBox').style.display = 'block';
 
-      alert(`Đã gửi đề bài "${sheetName}" lên hệ thống! Hãy kiểm tra Google Sheet của bạn.`);
+      alert(`Đã gửi đề bài "${sheetName}" lên hệ thống! Hãy kiểm tra tab "${sheetName}" trong Google Sheet của bạn.`);
     } catch (error) {
       alert("Có lỗi xảy ra khi gửi dữ liệu: " + error.message);
     } finally {
