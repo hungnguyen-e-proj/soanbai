@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Công cụ Soạn Bài tập / Đề KT & Xuất File</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; padding: 20px; background: #f4f6f9; color: #333; }
+    .container { max-width: 900px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h1 { text-align: center; color: #1a73e8; margin-top: 0; }
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-weight: bold; margin-bottom: 5px; }
+    input[type="text"], textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: #fff; }
+    .btn-primary { background: #1a73e8; }
+    .btn-success { background: #28a745; }
+    .btn-warning { background: #f39c12; }
+    .btn-danger { background: #dc3545; }
+    .btn:hover { opacity: 0.9; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee; }
+    .question-list { margin-top: 25px; }
+    .question-item { background: #f9fbfd; border: 1px solid #dce4ec; padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative; }
+    .question-item h4 { margin: 0 0 8px 0; color: #2c3e50; }
+    .correct-ans { color: #28a745; font-weight: bold; }
+    .delete-btn { position: absolute; top: 12px; right: 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Hệ Thống Soạn BT/Đề KT</h1>
+
+  <div class="form-group">
+    <label>Tiêu đề đề thi:</label>
+    <input type="text" id="examTitle" value="ĐỀ KIỂM TRA GIỮA KỲ" />
+  </div>
+
+  <div class="form-group">
+    <label>Nội dung câu hỏi:</label>
+    <textarea id="qText" rows="3" placeholder="Nhập nội dung câu hỏi..."></textarea>
+  </div>
+
+  <div class="options-grid">
+    <div>
+      <label>Đáp án A:</label>
+      <input type="text" id="optA" placeholder="Nhập đáp án A" />
+    </div>
+    <div>
+      <label>Đáp án B:</label>
+      <input type="text" id="optB" placeholder="Nhập đáp án B" />
+    </div>
+    <div>
+      <label>Đáp án C:</label>
+      <input type="text" id="optC" placeholder="Nhập đáp án C" />
+    </div>
+    <div>
+      <label>Đáp án D:</label>
+      <input type="text" id="optD" placeholder="Nhập đáp án D" />
+    </div>
+  </div>
+
+  <div class="form-group" style="margin-top: 10px;">
+    <label>Đáp án đúng:</label>
+    <select id="correctOpt">
+      <option value="A">Đáp án A</option>
+      <option value="B">Đáp án B</option>
+      <option value="C">Đáp án C</option>
+      <option value="D">Đáp án D</option>
+    </select>
+  </div>
+
+  <button class="btn btn-primary" onclick="addQuestion()">+ Thêm câu hỏi</button>
+
+  <div class="toolbar">
+    <button class="btn btn-success" onclick="exportJSON()">Xuất JSON (Dùng cho Apps Script)</button>
+    <button class="btn btn-warning" onclick="exportWordHTML()">Xuất File Word (.doc)</button>
+    <button class="btn btn-danger" onclick="clearAll()">Xóa toàn bộ</button>
+  </div>
+
+  <div class="question-list" id="questionList"></div>
+</div>
+
+<script>
+  let questions = [];
+
+  function addQuestion() {
+    const qText = document.getElementById('qText').value.trim();
+    const optA = document.getElementById('optA').value.trim();
+    const optB = document.getElementById('optB').value.trim();
+    const optC = document.getElementById('optC').value.trim();
+    const optD = document.getElementById('optD').value.trim();
+    const correct = document.getElementById('correctOpt').value;
+
+    if (!qText || !optA || !optB || !optC || !optD) {
+      alert("Vui lòng nhập đầy đủ câu hỏi và 4 đáp án!");
+      return;
+    }
+
+    questions.push({
+      question: qText,
+      options: { A: optA, B: optB, C: optC, D: optD },
+      answer: correct
+    });
+
+    document.getElementById('qText').value = '';
+    document.getElementById('optA').value = '';
+    document.getElementById('optB').value = '';
+    document.getElementById('optC').value = '';
+    document.getElementById('optD').value = '';
+
+    renderQuestions();
+  }
+
+  function removeQuestion(index) {
+    questions.splice(index, 1);
+    renderQuestions();
+  }
+
+  function clearAll() {
+    if (confirm("Bạn có chắc muốn xóa tất cả câu hỏi?")) {
+      questions = [];
+      renderQuestions();
+    }
+  }
+
+  function renderQuestions() {
+    const list = document.getElementById('questionList');
+    list.innerHTML = `<h3>Danh sách câu hỏi (${questions.length} câu)</h3>`;
+    questions.forEach((q, idx) => {
+      list.innerHTML += `
+        <div class="question-item">
+          <button class="delete-btn" onclick="removeQuestion(${idx})">Xóa</button>
+          <h4>Câu ${idx + 1}: ${q.question}</h4>
+          <p>A. ${q.options.A} &nbsp;|&nbsp; B. ${q.options.B} &nbsp;|&nbsp; C. ${q.options.C} &nbsp;|&nbsp; D. ${q.options.D}</p>
+          <p class="correct-ans">Đáp án đúng: ${q.answer}</p>
+        </div>
+      `;
+    });
+  }
+
+  function exportJSON() {
+    if (questions.length === 0) return alert("Chưa có câu hỏi nào!");
+    const data = {
+      title: document.getElementById('examTitle').value.trim() || "Đề thi trắc nghiệm",
+      questions: questions
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "de-thi.json";
+    a.click();
+  }
+
+  function exportWordHTML() {
+    if (questions.length === 0) return alert("Chưa có câu hỏi nào!");
+    const title = document.getElementById('examTitle').value.trim() || "ĐỀ THI TRẮC NGHIỆM";
+    let htmlContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+      <head><meta charset='utf-8'><title>${title}</title></head><body>
+      <h2 style="text-align:center;">${title.toUpperCase()}</h2><hr/>`;
+    
+    questions.forEach((q, idx) => {
+      htmlContent += `<p><b>Câu ${idx + 1}:</b> ${q.question}<br/>
+        A. ${q.options.A}<br/>
+        B. ${q.options.B}<br/>
+        C. ${q.options.C}<br/>
+        D. ${q.options.D}</p>`;
+    });
+
+    htmlContent += `<br/><h3>BẢNG ĐÁP ÁN</h3><p>`;
+    questions.forEach((q, idx) => {
+      htmlContent += `Câu ${idx + 1}: <b>${q.answer}</b> &nbsp;&nbsp; `;
+    });
+    htmlContent += `</p></body></html>`;
+
+    const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "de-thi.doc";
+    a.click();
+  }
+</script>
+
+</body>
+</html>
