@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Công cụ Soạn Bài tập / Đề KT & Xuất File</title>
+  <title>Hệ Thống Soạn BT/Đề KT</title>
+  <!-- Thư viện Mammoth.js hỗ trợ đọc file Word (.docx) trực tiếp trên trình duyệt -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
     body { margin: 0; padding: 20px; background: #f4f6f9; color: #333; }
@@ -13,16 +15,19 @@
     label { display: block; font-weight: bold; margin-bottom: 5px; }
     input[type="text"], textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
     .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: #fff; }
+    .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
     .btn-primary { background: #1a73e8; }
     .btn-success { background: #28a745; }
+    .btn-info { background: #17a2b8; }
     .btn-warning { background: #f39c12; }
     .btn-danger { background: #dc3545; }
     .btn:hover { opacity: 0.9; }
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee; }
+    .import-box { background: #eef6fc; border: 1px dashed #1a73e8; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+    .import-box p { margin: 8px 0 0 0; font-size: 13px; color: #555; }
     .question-list { margin-top: 25px; }
     .question-item { background: #f9fbfd; border: 1px solid #dce4ec; padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative; }
-    .question-item h4 { margin: 0 0 8px 0; color: #2c3e50; }
+    .question-item h4 { margin: 0 0 8px 0; color: #2c3e50; padding-right: 50px; }
     .correct-ans { color: #28a745; font-weight: bold; }
     .delete-btn { position: absolute; top: 12px; right: 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
   </style>
@@ -31,6 +36,17 @@
 
 <div class="container">
   <h1>Hệ Thống Soạn BT/Đề KT</h1>
+
+  <!-- Khu vực nhập nhanh từ Word -->
+  <div class="import-box">
+    <input type="file" id="wordFileInput" accept=".docx" style="display: none;" onchange="importFromWord(event)" />
+    <button class="btn btn-info" onclick="document.getElementById('wordFileInput').click()">📥 Nhập từ Word (.docx)</button>
+    <p><b>Định dạng mẫu trong Word:</b><br/>
+       Câu 1: Nội dung câu hỏi?<br/>
+       A. Đáp án A &nbsp;&nbsp; B. Đáp án B &nbsp;&nbsp; C. Đáp án C &nbsp;&nbsp; D. Đáp án D<br/>
+       Đáp án: A
+    </p>
+  </div>
 
   <div class="form-group">
     <label>Tiêu đề đề thi:</label>
@@ -74,7 +90,7 @@
   <button class="btn btn-primary" onclick="addQuestion()">+ Thêm câu hỏi</button>
 
   <div class="toolbar">
-    <button class="btn btn-success" onclick="exportJSON()">Xuất JSON (Dùng cho Apps Script)</button>
+    <button class="btn btn-success" onclick="exportJSON()">TẢI BÀI LÊN HỆ THỐNG</button>
     <button class="btn btn-warning" onclick="exportWordHTML()">Xuất File Word (.doc)</button>
     <button class="btn btn-danger" onclick="clearAll()">Xóa toàn bộ</button>
   </div>
@@ -111,6 +127,91 @@
     document.getElementById('optD').value = '';
 
     renderQuestions();
+  }
+
+  // Hàm đọc và bóc tách câu hỏi từ file Word (.docx)
+  function importFromWord(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const arrayBuffer = e.target.result;
+      mammoth.extractRawText({ arrayBuffer: arrayBuffer })
+        .then(function(result) {
+          const text = result.value;
+          parseWordText(text);
+          event.target.value = ''; // Reset input để có thể chọn lại cùng 1 file
+        })
+        .catch(function(err) {
+          alert("Lỗi đọc file Word: " + err.message);
+        });
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function parseWordText(text) {
+    const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
+    let currentQ = null;
+    let addedCount = 0;
+
+    const saveCurrentQuestion = () => {
+      if (currentQ && currentQ.question && currentQ.options.A && currentQ.options.B && currentQ.options.C && currentQ.options.D) {
+        if (!currentQ.answer) currentQ.answer = "A"; // Mặc định A nếu file Word thiếu dòng đáp án
+        questions.push(currentQ);
+        addedCount++;
+      }
+    };
+
+    lines.forEach(line => {
+      // Nhận diện dòng bắt đầu câu hỏi: "Câu 1:", "Câu 1.", "Bài 1:", "1.", "1)"
+      const qMatch = line.match(/^(?:Câu|Bài)?\s*\d+[:\.\)]\s*(.+)/i);
+      if (qMatch && !line.match(/^[A-D][:\.\)]/i)) {
+        saveCurrentQuestion();
+        currentQ = {
+          question: qMatch[1].trim(),
+          options: { A: "", B: "", C: "", D: "" },
+          answer: ""
+        };
+        return;
+      }
+
+      if (!currentQ) return;
+
+      // Nhận diện dòng đáp án đúng: "Đáp án: A", "ĐA: B", "Answer: C"
+      const ansMatch = line.match(/^(?:Đáp án|ĐA|Answer)\s*[:\-]?\s*([A-D])/i);
+      if (ansMatch) {
+        currentQ.answer = ansMatch[1].toUpperCase();
+        return;
+      }
+
+      // Nhận diện các lựa chọn A, B, C, D (kể cả khi nằm chung 1 dòng hoặc tách từng dòng)
+      const optRegex = /(?:^|\s+)([A-D])[:\.\)]\s*(.*?)(?=(?:\s+[A-D][:\.\)]|$))/gi;
+      let match;
+      let matchedOpt = false;
+      while ((match = optRegex.exec(line)) !== null) {
+        const key = match[1].toUpperCase();
+        const val = match[2].trim();
+        if (val) {
+          currentQ.options[key] = val;
+          matchedOpt = true;
+        }
+      }
+
+      // Nếu không khớp đáp án A-D hay dòng Đáp án thì nối tiếp vào nội dung câu hỏi (câu hỏi nhiều dòng)
+      if (!matchedOpt && !currentQ.options.A) {
+        currentQ.question += " " + line;
+      }
+    });
+
+    saveCurrentQuestion();
+
+    if (addedCount > 0) {
+      renderQuestions();
+      alert(`Đã nhập thành công ${addedCount} câu hỏi từ file Word!`);
+    } else {
+      alert("Không tìm thấy câu hỏi hợp lệ! Vui lòng kiểm tra lại định dạng file Word (Câu 1: ... A. ... B. ... C. ... D. ... Đáp án: A).");
+    }
   }
 
   function removeQuestion(index) {
