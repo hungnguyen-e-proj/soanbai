@@ -3,21 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HỆ THỐNG SOẠN NỘI DUNG ÔN TẬP & KIỂM TRA-ĐÁNH GIÁ</title>
+  <title>Hệ Thống Soạn BT/Đề KT (Tự Động Bóc Tách Ảnh Word)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
   <style>
     * { box-sizing: border-box; font-family: Arial, sans-serif; }
     body { margin: 0; padding: 20px; background: #f4f6f9; color: #333; }
-    .container { max-width: 960px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    .container { max-width: 980px; margin: auto; background: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
     h1 { text-align: center; color: #1a73e8; margin-top: 0; }
-    .form-group { margin-bottom: 15px; }
+    .form-group { margin-bottom: 14px; }
     label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px; }
     input[type="text"], input[type="number"], textarea, select { width: 100%; padding: 9px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
     .config-grid { display: grid; grid-template-columns: 1.5fr 2fr 0.8fr 0.8fr; gap: 12px; background: #f8f9fa; padding: 15px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 15px; }
     .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
     .meta-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+    .img-input-row { display: flex; gap: 8px; align-items: center; }
+    .btn { padding: 10px 18px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 14px; color: #fff; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .btn-sm { padding: 8px 12px; font-size: 13px; }
     .btn-primary { background: #1a73e8; }
     .btn-success { background: #28a745; }
     .btn-info { background: #17a2b8; }
@@ -29,41 +31,50 @@
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee; }
     .import-box { background: #eef6fc; border: 1px dashed #1a73e8; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
     .import-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    .import-box p { margin: 10px 0 0 0; font-size: 13px; color: #555; line-height: 1.5; }
+    .import-box p { margin: 10px 0 0 0; font-size: 13px; color: #444; line-height: 1.5; }
     .result-box { display: none; background: #e8f5e9; border: 1px solid #28a745; padding: 15px; border-radius: 6px; margin-top: 20px; }
     .result-box h3 { margin: 0 0 10px 0; color: #1e7e34; }
     .link-copy-group { display: flex; gap: 10px; }
     .link-copy-group input { background: #fff; font-weight: bold; color: #1a73e8; }
     .question-list { margin-top: 25px; }
+    .section-banner { background: #e8eaed; color: #1a73e8; font-weight: bold; padding: 8px 12px; border-left: 4px solid #1a73e8; margin: 15px 0 10px 0; border-radius: 4px; font-size: 14px; }
     .question-item { background: #f9fbfd; border: 1px solid #dce4ec; padding: 15px; border-radius: 6px; margin-bottom: 12px; position: relative; }
     .question-item h4 { margin: 0 0 8px 0; color: #2c3e50; padding-right: 60px; }
-    .correct-ans { color: #28a745; font-weight: bold; }
+    .q-preview-img { max-width: 280px; max-height: 190px; border-radius: 6px; border: 1px solid #ccc; margin: 8px 0; display: block; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; color: #fff; margin-right: 6px; vertical-align: middle; }
+    .badge-tn { background: #1a73e8; }
+    .badge-tl { background: #8e44ad; }
+    .correct-ans { color: #28a745; font-weight: bold; margin-bottom: 0; }
     .delete-btn { position: absolute; top: 12px; right: 12px; background: #e74c3c; color: white; border: none; border-radius: 4px; padding: 4px 8px; cursor: pointer; }
   </style>
 </head>
 <body>
 
 <div class="container">
-  <h1>HỆ THỐNG SOẠN THẢO</h1>
+  <h1>CÔNG CỤ SOẠN THẢO CÂU HỎI</h1>
 
   <!-- Khu vực tải file mẫu & nhập nhanh từ Word -->
   <div class="import-box">
     <div class="import-actions">
-      <button class="btn btn-secondary" onclick="downloadSampleWord()">📄 Tải file Word mẫu (.docx)</button>
+      <button class="btn btn-secondary" onclick="downloadSampleWord()">📄 Tải file Word mẫu (TN + Tự luận)</button>
       <input type="file" id="wordFileInput" accept=".docx" style="display: none;" onchange="importFromWord(event)" />
-      <button class="btn btn-info" onclick="document.getElementById('wordFileInput').click()">📥 Nhập từ Word (.docx)</button>
+      <button class="btn btn-info" id="importWordBtn" onclick="document.getElementById('wordFileInput').click()">📥 Nhập từ Word (.docx)</button>
     </div>
-    <p><b>Hướng dẫn nhanh:</b> Bấm <b>Tải file Word mẫu</b> -> dán câu hỏi vào file mẫu rồi lưu lại -> bấm <b>Nhập từ Word (.docx)</b> -> điền <b>Tên Sheet</b> và bấm <b>🚀 TẢI BÀI LÊN HỆ THỐNG</b>.</p>
+    <p>
+      <b>Tự động bóc tách toàn diện từ Word (.docx):</b><br/>
+      • Tự động tách <b>Đề mục</b> (<i>I., II., PART...</i>), phân loại câu <b>Trắc nghiệm (TN)</b> và <b>Tự luận (TL)</b>.<br/>
+      • <b>Tự động bóc tách hình ảnh</b> chèn dưới mỗi câu hỏi trong file Word, nén nhẹ chuẩn Google Sheet và tự gắn vào đúng câu hỏi đó!
+    </p>
   </div>
 
-  <!-- Cấu hình thông tin đề thi khớp cột K, L, M của Sheet -->
+  <!-- Cấu hình thông tin đề thi -->
   <div class="config-grid">
     <div>
       <label>Mã đề / Tên Sheet (*):</label>
       <input type="text" id="sheetName" placeholder="VD: ontap_ck2" value="ontap_ck2" />
     </div>
     <div>
-      <label>Tiêu đề bài (Cột K - TieuDeBai):</label>
+      <label>Tiêu đề bài (Cột L - TieuDeBai):</label>
       <input type="text" id="examTitle" value="ÔN TẬP KIỂM TRA" />
     </div>
     <div>
@@ -82,9 +93,18 @@
   </div>
 
   <!-- Khu vực nhập câu hỏi thủ công -->
-  <div class="form-group">
-    <label>Đề mục / Phần thi (Cột B - DeMuc, không bắt buộc):</label>
-    <input type="text" id="qSection" placeholder="VD: I. LANGUAGE FOCUS (PRONUNCIATION, VOCABULARY, GRAMMAR)" />
+  <div class="options-grid" style="margin-bottom: 12px;">
+    <div>
+      <label>Đề mục / Phần thi (Cột B - DeMuc):</label>
+      <input type="text" id="qSection" placeholder="VD: I. LANGUAGE FOCUS" />
+    </div>
+    <div>
+      <label>Loại câu hỏi (Cột C - LoaiCau):</label>
+      <select id="qType" onchange="toggleQuestionType()">
+        <option value="TN">Trắc nghiệm (TN)</option>
+        <option value="TL">Tự luận / Điền từ / Viết lại câu (TL)</option>
+      </select>
+    </div>
   </div>
 
   <div class="form-group">
@@ -92,28 +112,47 @@
     <textarea id="qText" rows="2" placeholder="Nhập nội dung câu hỏi..."></textarea>
   </div>
 
-  <div class="options-grid">
-    <div>
-      <label>Đáp án A (Cột E - DapAnA):</label>
-      <input type="text" id="optA" placeholder="Nhập đáp án A" />
-    </div>
-    <div>
-      <label>Đáp án B (Cột F - DapAnB):</label>
-      <input type="text" id="optB" placeholder="Nhập đáp án B" />
-    </div>
-    <div>
-      <label>Đáp án C (Cột G - DapAnC):</label>
-      <input type="text" id="optC" placeholder="Nhập đáp án C" />
-    </div>
-    <div>
-      <label>Đáp án D (Cột H - DapAnD):</label>
-      <input type="text" id="optD" placeholder="Nhập đáp án D" />
+  <!-- Khu vực thêm hình ảnh cho câu hỏi -->
+  <div class="form-group">
+    <label>Hình ảnh minh họa cho câu hỏi (Cột P - HinhAnh, không bắt buộc):</label>
+    <div class="img-input-row">
+      <input type="text" id="qImage" placeholder="Dán link ảnh hoặc bấm 'Chọn ảnh từ máy'..." />
+      <input type="file" id="qImageFile" accept="image/*" style="display: none;" onchange="handleImageUpload(event)" />
+      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('qImageFile').click()">🖼️ Chọn ảnh từ máy</button>
     </div>
   </div>
 
+  <!-- Khối nhập cho Trắc nghiệm -->
+  <div id="tnOptionsBlock">
+    <div class="options-grid">
+      <div>
+        <label>Đáp án A (Cột E):</label>
+        <input type="text" id="optA" placeholder="Nhập đáp án A" />
+      </div>
+      <div>
+        <label>Đáp án B (Cột F):</label>
+        <input type="text" id="optB" placeholder="Nhập đáp án B" />
+      </div>
+      <div>
+        <label>Đáp án C (Cột G):</label>
+        <input type="text" id="optC" placeholder="Nhập đáp án C" />
+      </div>
+      <div>
+        <label>Đáp án D (Cột H):</label>
+        <input type="text" id="optD" placeholder="Nhập đáp án D" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Khối nhập đáp án cho Tự luận -->
+  <div id="tlAnswerBlock" style="display: none; margin-top: 10px;">
+    <label>Đáp án chuẩn Tự luận (Lưu vào Cột J - DapAnDung):</label>
+    <input type="text" id="tlAnswerText" placeholder="VD: went / She is taller than me" />
+  </div>
+
   <div class="meta-grid">
-    <div>
-      <label>Đáp án đúng (Cột J: 0=A, 1=B, 2=C, 3=D):</label>
+    <div id="tnCorrectSelectBlock">
+      <label>Đáp án đúng TN (Cột J: 0=A, 1=B, 2=C, 3=D):</label>
       <select id="correctOpt">
         <option value="A">Đáp án A (Mã 0)</option>
         <option value="B">Đáp án B (Mã 1)</option>
@@ -160,28 +199,101 @@
 
   let questions = [];
 
+  function toggleQuestionType() {
+    const type = document.getElementById('qType').value;
+    if (type === "TN") {
+      document.getElementById('tnOptionsBlock').style.display = "block";
+      document.getElementById('tnCorrectSelectBlock').style.display = "block";
+      document.getElementById('tlAnswerBlock').style.display = "none";
+    } else {
+      document.getElementById('tnOptionsBlock').style.display = "none";
+      document.getElementById('tnCorrectSelectBlock').style.display = "none";
+      document.getElementById('tlAnswerBlock').style.display = "block";
+    }
+  }
+
+  // Hàm nén ảnh bất đồng bộ (dùng chung cho cả ảnh từ máy và ảnh bóc tách trong Word)
+  function compressImageDataUrl(dataUrl, maxWidth = 450, quality = 0.72) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement("canvas");
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        let compressed = canvas.toDataURL("image/jpeg", quality);
+        // Nếu vẫn vượt ngưỡng 45.000 ký tự của ô Google Sheet thì nén thêm lần nữa
+        if (compressed.length > 45000) {
+          compressed = canvas.toDataURL("image/jpeg", 0.5);
+        }
+        resolve(compressed);
+      };
+      img.onerror = function() {
+        resolve(dataUrl);
+      };
+      img.src = dataUrl;
+    });
+  }
+
+  function handleImageUpload(event, targetQuestionIndex = -1) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      const compressedBase64 = await compressImageDataUrl(e.target.result);
+      if (targetQuestionIndex >= 0) {
+        questions[targetQuestionIndex].image = compressedBase64;
+        renderQuestions();
+      } else {
+        document.getElementById('qImage').value = compressedBase64;
+      }
+      event.target.value = '';
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function downloadSampleWord() {
     const { Document, Packer, Paragraph, TextRun } = window.docx;
     const doc = new Document({
       sections: [{
         children: [
           new Paragraph({
-            children: [new TextRun({ text: "FILE MẪU SOẠN ĐỀ TRẮC NGHIỆM (Xóa các câu ví dụ dưới đây và dán nội dung của bạn vào)", bold: true, size: 24 })],
+            children: [new TextRun({ text: "FILE MẪU SOẠN ĐỀ TỔNG HỢP (TRẮC NGHIỆM + TỰ LUẬN + HÌNH ẢNH)", bold: true, size: 24 })],
             spacing: { after: 200 }
           }),
-          new Paragraph({ children: [new TextRun({ text: "Câu 1: Thủ đô của nước Việt Nam là thành phố nào?", bold: true })] }),
-          new Paragraph({ children: [new TextRun("A. Thành phố Hồ Chí Minh")] }),
-          new Paragraph({ children: [new TextRun("B. Hà Nội")] }),
-          new Paragraph({ children: [new TextRun("C. Đà Nẵng")] }),
-          new Paragraph({ children: [new TextRun("D. Hải Phòng")] }),
+          new Paragraph({
+            children: [new TextRun({ text: "I. LANGUAGE FOCUS (CHOOSE THE BEST ANSWER)", bold: true })],
+            spacing: { after: 120 }
+          }),
+          new Paragraph({ children: [new TextRun({ text: "Câu 1: She ______ to school by bike every day. (Bạn có thể chèn ảnh trực tiếp ngay dưới dòng câu hỏi này trong Word)", bold: true })] }),
+          new Paragraph({ children: [new TextRun("A. go")] }),
+          new Paragraph({ children: [new TextRun("B. goes")] }),
+          new Paragraph({ children: [new TextRun("C. going")] }),
+          new Paragraph({ children: [new TextRun("D. went")] }),
           new Paragraph({ children: [new TextRun({ text: "Đáp án: B", bold: true })], spacing: { after: 200 } }),
 
-          new Paragraph({ children: [new TextRun({ text: "Câu 2: Kết quả của phép tính 15 + 25 bằng bao nhiêu?", bold: true })] }),
-          new Paragraph({ children: [new TextRun("A. 30")] }),
-          new Paragraph({ children: [new TextRun("B. 35")] }),
-          new Paragraph({ children: [new TextRun("C. 40")] }),
-          new Paragraph({ children: [new TextRun("D. 45")] }),
-          new Paragraph({ children: [new TextRun({ text: "Đáp án: C", bold: true })] })
+          new Paragraph({
+            children: [new TextRun({ text: "II. WRITING (SUPPLY THE CORRECT FORM OR REWRITE)", bold: true })],
+            spacing: { after: 120 }
+          }),
+          new Paragraph({ children: [new TextRun({ text: "Câu 2: My father (watch) ____________ TV last night.", bold: true })] }),
+          new Paragraph({ children: [new TextRun({ text: "Đáp án: watched", bold: true })], spacing: { after: 150 } }),
+
+          new Paragraph({ children: [new TextRun({ text: "Câu 3: Lan is taller than Hoa. -> Hoa is _______________________.", bold: true })] }),
+          new Paragraph({ children: [new TextRun({ text: "Đáp án: shorter than Lan", bold: true })] })
         ]
       }]
     });
@@ -189,101 +301,216 @@
     const blob = await Packer.toBlob(doc);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "mau-soan-de.docx";
+    a.download = "mau-soan-de-TN-TL.docx";
     a.click();
   }
 
   function addQuestion() {
     const section = document.getElementById('qSection').value.trim();
+    const type = document.getElementById('qType').value;
     const qText = document.getElementById('qText').value.trim();
-    const optA = document.getElementById('optA').value.trim();
-    const optB = document.getElementById('optB').value.trim();
-    const optC = document.getElementById('optC').value.trim();
-    const optD = document.getElementById('optD').value.trim();
-    const correct = document.getElementById('correctOpt').value;
+    const qImage = document.getElementById('qImage').value.trim();
     const point = parseFloat(document.getElementById('qPoint').value) || 0.25;
     const audio = document.getElementById('qAudio').value.trim();
 
-    if (!qText || !optA || !optB || !optC || !optD) {
-      alert("Vui lòng nhập đầy đủ câu hỏi và 4 đáp án!");
+    if (!qText) {
+      alert("Vui lòng nhập nội dung câu hỏi!");
       return;
     }
 
-    questions.push({
-      section: section,
-      question: qText,
-      options: { A: optA, B: optB, C: optC, D: optD },
-      answer: correct,
-      point: point,
-      audio: audio
-    });
+    if (type === "TN") {
+      const optA = document.getElementById('optA').value.trim();
+      const optB = document.getElementById('optB').value.trim();
+      const optC = document.getElementById('optC').value.trim();
+      const optD = document.getElementById('optD').value.trim();
+      const correct = document.getElementById('correctOpt').value;
+
+      if (!optA || !optB || !optC || !optD) {
+        alert("Câu trắc nghiệm cần nhập đầy đủ 4 đáp án A, B, C, D!");
+        return;
+      }
+
+      questions.push({
+        section: section,
+        type: "TN",
+        question: qText,
+        image: qImage,
+        options: { A: optA, B: optB, C: optC, D: optD },
+        answer: correct,
+        point: point,
+        audio: audio
+      });
+    } else {
+      const tlAns = document.getElementById('tlAnswerText').value.trim();
+      if (!tlAns) {
+        alert("Vui lòng nhập đáp án chuẩn cho câu tự luận!");
+        return;
+      }
+
+      questions.push({
+        section: section,
+        type: "TL",
+        question: qText,
+        image: qImage,
+        options: { A: "", B: "", C: "", D: "" },
+        answer: tlAns,
+        point: point,
+        audio: audio
+      });
+    }
 
     document.getElementById('qText').value = '';
+    document.getElementById('qImage').value = '';
     document.getElementById('optA').value = '';
     document.getElementById('optB').value = '';
     document.getElementById('optC').value = '';
     document.getElementById('optD').value = '';
+    document.getElementById('tlAnswerText').value = '';
     document.getElementById('qAudio').value = '';
 
     renderQuestions();
   }
 
+  // Đọc file Word dạng HTML bằng Mammoth để giữ nguyên cả chữ lẫn hình ảnh nhúng bên trong
   function importFromWord(event) {
     const file = event.target.files[0];
     if (!file) return;
 
+    const btn = document.getElementById('importWordBtn');
+    const oldText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = "⏳ Đang bóc tách chữ và hình ảnh...";
+
     const reader = new FileReader();
     reader.onload = function(e) {
-      mammoth.extractRawText({ arrayBuffer: e.target.result })
-        .then(function(result) {
-          parseWordText(result.value);
+      mammoth.convertToHtml({ arrayBuffer: e.target.result })
+        .then(async function(result) {
+          await parseWordHtmlWithImages(result.value);
           event.target.value = '';
+          btn.disabled = false;
+          btn.innerHTML = oldText;
         })
         .catch(function(err) {
           alert("Lỗi đọc file Word: " + err.message);
+          btn.disabled = false;
+          btn.innerHTML = oldText;
         });
     };
     reader.readAsArrayBuffer(file);
   }
 
-  function parseWordText(text) {
-    const lines = text.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
+  async function parseWordHtmlWithImages(htmlString) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlString, "text/html");
     const defaultPoint = parseFloat(document.getElementById('qPoint').value) || 0.25;
+
+    // Duyệt tuần tự tất cả đoạn văn (p, li, tr, h1-h6) và thẻ ảnh (img) theo đúng thứ tự xuất hiện trong Word
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, {
+      acceptNode: function(node) {
+        const tag = node.tagName;
+        if (tag === "IMG") return NodeFilter.FILTER_ACCEPT;
+        if (["P", "LI", "TR", "H1", "H2", "H3", "H4"].includes(tag)) return NodeFilter.FILTER_ACCEPT;
+        return NodeFilter.FILTER_SKIP;
+      }
+    });
+
+    const tokens = [];
+    let currentNode;
+    while ((currentNode = walker.nextNode())) {
+      if (currentNode.tagName === "IMG") {
+        const src = currentNode.getAttribute("src");
+        if (src) {
+          tokens.push({ kind: "image", src: src });
+        }
+      } else {
+        // Lấy phần text của khối đoạn văn (nếu trong đoạn văn có thẻ img bên trong thì TreeWalker vẫn duyệt tiếp img đó)
+        const text = currentNode.textContent.replace(/\u00A0/g, " ").trim();
+        if (text) {
+          tokens.push({ kind: "text", text: text });
+        }
+      }
+    }
+
+    let currentSection = "";
     let currentQ = null;
     let addedCount = 0;
+    let imageCount = 0;
 
-    const saveCurrentQuestion = () => {
-      if (currentQ && currentQ.question && currentQ.options.A && currentQ.options.B && currentQ.options.C && currentQ.options.D) {
-        if (!currentQ.answer) currentQ.answer = "A";
-        questions.push(currentQ);
-        addedCount++;
+    const saveCurrentQuestion = async () => {
+      if (!currentQ || !currentQ.question) return;
+
+      const hasOptions = currentQ.options.A || currentQ.options.B || currentQ.options.C || currentQ.options.D;
+      if (hasOptions) {
+        currentQ.type = "TN";
+        if (!currentQ.answer || !["A", "B", "C", "D"].includes(currentQ.answer.toUpperCase())) {
+          currentQ.answer = "A";
+        } else {
+          currentQ.answer = currentQ.answer.toUpperCase();
+        }
+      } else {
+        currentQ.type = "TL";
+        if (!currentQ.answer) currentQ.answer = "";
       }
+
+      if (currentQ.image) {
+        currentQ.image = await compressImageDataUrl(currentQ.image);
+        imageCount++;
+      }
+
+      questions.push(currentQ);
+      addedCount++;
     };
 
-    lines.forEach(line => {
-      const qMatch = line.match(/^(?:Câu|Bài)?\s*\d+[:\.\)]\s*(.+)/i);
-      if (qMatch && !line.match(/^[A-D][:\.\)]/i)) {
-        saveCurrentQuestion();
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+
+      if (tok.kind === "image") {
+        if (currentQ && !currentQ.image) {
+          currentQ.image = tok.src;
+        }
+        continue;
+      }
+
+      const line = tok.text;
+      if (line.toUpperCase().startsWith("FILE MẪU SOẠN ĐỀ")) continue;
+
+      // 1. Nhận diện Đề mục (I., II., PART..., PHẦN...)
+      const sectionMatch = line.match(/^(?:(?:I|II|III|IV|V|VI|VII|VIII|IX|X)+[\.\:\)]|(?:PART|PHẦN)\s+[A-Z0-9]+[\.\:\)]?)\s*(.+)/i);
+      if (sectionMatch && !line.match(/^(?:Câu|Bài|Question|Q)\s*\d+/i) && !line.match(/^[A-D][\.\:\)]/i)) {
+        await saveCurrentQuestion();
+        currentQ = null;
+        currentSection = line;
+        continue;
+      }
+
+      // 2. Nhận diện bắt đầu câu hỏi mới (Câu 1:, Question 1., Bài 1:)
+      const qMatch = line.match(/^(?:Câu|Bài|Question|Q)?\s*\d+[\.\:\)]\s*(.+)/i);
+      if (qMatch && !line.match(/^[A-D][\.\:\)]/i)) {
+        await saveCurrentQuestion();
         currentQ = {
-          section: "",
+          section: currentSection,
+          type: "TN",
           question: qMatch[1].trim(),
+          image: "",
           options: { A: "", B: "", C: "", D: "" },
           answer: "",
           point: defaultPoint,
           audio: ""
         };
-        return;
+        continue;
       }
 
-      if (!currentQ) return;
+      if (!currentQ) continue;
 
-      const ansMatch = line.match(/^(?:Đáp án|ĐA|Answer)\s*[:\-]?\s*([A-D])/i);
+      // 3. Nhận diện dòng Đáp án
+      const ansMatch = line.match(/^(?:Đáp án|ĐA|Answer|Key)\s*[\:\-\.]?\s*(.+)/i);
       if (ansMatch) {
-        currentQ.answer = ansMatch[1].toUpperCase();
-        return;
+        currentQ.answer = ansMatch[1].trim();
+        continue;
       }
 
-      const optRegex = /(?:^|\s+)([A-D])[:\.\)]\s*(.*?)(?=(?:\s+[A-D][:\.\)]|$))/gi;
+      // 4. Nhận diện các đáp án A, B, C, D
+      const optRegex = /(?:^|\s+)([A-D])[\.\:\)]\s*(.*?)(?=(?:\s+[A-D][\.\:\)]|$))/gi;
       let match;
       let matchedOpt = false;
       while ((match = optRegex.exec(line)) !== null) {
@@ -295,23 +522,31 @@
         }
       }
 
-      if (!matchedOpt && !currentQ.options.A) {
+      // Nối tiếp nội dung câu hỏi nếu câu bị xuống dòng
+      if (!matchedOpt && !currentQ.options.A && !currentQ.answer) {
         currentQ.question += " " + line;
       }
-    });
+    }
 
-    saveCurrentQuestion();
+    await saveCurrentQuestion();
 
     if (addedCount > 0) {
       renderQuestions();
-      alert(`Đã nhập thành công ${addedCount} câu hỏi từ file Word!`);
+      const tnCount = questions.filter(q => q.type === "TN").length;
+      const tlCount = questions.filter(q => q.type === "TL").length;
+      alert(`Đã nhập thành công ${addedCount} câu (${tnCount} TN, ${tlCount} TL) và bóc tách tự động ${imageCount} hình ảnh từ Word!`);
     } else {
-      alert("Không tìm thấy câu hỏi hợp lệ! Vui lòng kiểm tra lại định dạng theo file Word mẫu.");
+      alert("Không tìm thấy câu hỏi hợp lệ! Vui lòng kiểm tra lại định dạng file Word.");
     }
   }
 
   function removeQuestion(index) {
     questions.splice(index, 1);
+    renderQuestions();
+  }
+
+  function removeQuestionImage(index) {
+    questions[index].image = "";
     renderQuestions();
   }
 
@@ -326,16 +561,47 @@
   function renderQuestions() {
     const list = document.getElementById('questionList');
     const ansMap = { "A": "0", "B": "1", "C": "2", "D": "3" };
-    list.innerHTML = `<h3>Danh sách câu hỏi (${questions.length} câu)</h3>`;
+    const tnCount = questions.filter(q => q.type === "TN").length;
+    const tlCount = questions.filter(q => q.type === "TL").length;
+    const imgCount = questions.filter(q => q.image).length;
+
+    list.innerHTML = `<h3>Danh sách câu hỏi (${questions.length} câu: ${tnCount} TN, ${tlCount} TL, ${imgCount} có ảnh)</h3>`;
+    let lastSection = "";
+
     questions.forEach((q, idx) => {
-      list.innerHTML += `
-        <div class="question-item">
-          <button class="delete-btn" onclick="removeQuestion(${idx})">Xóa</button>
-          <h4>Câu ${idx + 1}: ${q.question}</h4>
-          <p>A. ${q.options.A} &nbsp;|&nbsp; B. ${q.options.B} &nbsp;|&nbsp; C. ${q.options.C} &nbsp;|&nbsp; D. ${q.options.D}</p>
-          <p class="correct-ans">Đáp án đúng: ${q.answer} (Mã Sheet: ${ansMap[q.answer]}) &nbsp;|&nbsp; Điểm: ${q.point}</p>
-        </div>
-      `;
+      if (q.section && q.section !== lastSection) {
+        list.innerHTML += `<div class="section-banner">📌 Đề mục: ${q.section}</div>`;
+        lastSection = q.section;
+      }
+
+      const imgHtml = q.image
+        ? `<img src="${q.image}" class="q-preview-img" alt="Hình minh họa" />
+           <button type="button" class="btn btn-danger btn-sm" style="margin-bottom:8px;" onclick="removeQuestionImage(${idx})">🗑️ Xóa ảnh</button>`
+        : `<div style="margin: 6px 0;">
+             <input type="file" id="imgInput_${idx}" accept="image/*" style="display:none;" onchange="handleImageUpload(event, ${idx})" />
+             <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('imgInput_${idx}').click()">🖼️ Gắn thêm ảnh cho câu này</button>
+           </div>`;
+
+      if (q.type === "TN") {
+        list.innerHTML += `
+          <div class="question-item">
+            <button class="delete-btn" onclick="removeQuestion(${idx})">Xóa</button>
+            <h4><span class="badge badge-tn">TN</span>Câu ${idx + 1}: ${q.question}</h4>
+            ${imgHtml}
+            <p>A. ${q.options.A} &nbsp;|&nbsp; B. ${q.options.B} &nbsp;|&nbsp; C. ${q.options.C} &nbsp;|&nbsp; D. ${q.options.D}</p>
+            <p class="correct-ans">Đáp án đúng: ${q.answer} (Mã Sheet: ${ansMap[q.answer] ?? 0}) &nbsp;|&nbsp; Điểm: ${q.point}</p>
+          </div>
+        `;
+      } else {
+        list.innerHTML += `
+          <div class="question-item">
+            <button class="delete-btn" onclick="removeQuestion(${idx})">Xóa</button>
+            <h4><span class="badge badge-tl">TL</span>Câu ${idx + 1}: ${q.question}</h4>
+            ${imgHtml}
+            <p class="correct-ans">Đáp án tự luận: ${q.answer || "(Chưa nhập đáp án)"} &nbsp;|&nbsp; Điểm: ${q.point}</p>
+          </div>
+        `;
+      }
     });
   }
 
@@ -402,24 +668,34 @@
 
   function exportWordHTML() {
     if (questions.length === 0) return alert("Chưa có câu hỏi nào!");
-    const title = document.getElementById('examTitle').value.trim() || "ĐỀ THI TRẮC NGHIỆM";
+    const title = document.getElementById('examTitle').value.trim() || "ĐỀ THI";
     let htmlContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
       <head><meta charset='utf-8'><title>${title}</title></head><body>
       <h2 style="text-align:center;">${title.toUpperCase()}</h2><hr/>`;
     
+    let lastSec = "";
     questions.forEach((q, idx) => {
-      htmlContent += `<p><b>Câu ${idx + 1}:</b> ${q.question}<br/>
-        A. ${q.options.A}<br/>
-        B. ${q.options.B}<br/>
-        C. ${q.options.C}<br/>
-        D. ${q.options.D}</p>`;
+      if (q.section && q.section !== lastSec) {
+        htmlContent += `<p><b>${q.section}</b></p>`;
+        lastSec = q.section;
+      }
+      const imgTag = q.image ? `<br/><img src="${q.image}" style="max-width:350px;"/>` : "";
+      if (q.type === "TN") {
+        htmlContent += `<p><b>Câu ${idx + 1}:</b> ${q.question}${imgTag}<br/>
+          A. ${q.options.A}<br/>
+          B. ${q.options.B}<br/>
+          C. ${q.options.C}<br/>
+          D. ${q.options.D}</p>`;
+      } else {
+        htmlContent += `<p><b>Câu ${idx + 1}:</b> ${q.question}${imgTag}</p>`;
+      }
     });
 
-    htmlContent += `<br/><h3>BẢNG ĐÁP ÁN</h3><p>`;
+    htmlContent += `<br/><h3>BẢNG ĐÁP ÁN</h3>`;
     questions.forEach((q, idx) => {
-      htmlContent += `Câu ${idx + 1}: <b>${q.answer}</b> &nbsp;&nbsp; `;
+      htmlContent += `<p>Câu ${idx + 1}: <b>${q.answer}</b></p>`;
     });
-    htmlContent += `</p></body></html>`;
+    htmlContent += `</body></html>`;
 
     const blob = new Blob(['\ufeff', htmlContent], { type: 'application/msword' });
     const a = document.createElement("a");
